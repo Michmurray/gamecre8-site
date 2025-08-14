@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GameCre8 — Say it. Play it. Share it.</title>
+  <meta name="description" content="Type your idea, get a playable game in seconds." />
+  <style>
+    :root{--fg:#0b0b0f;--muted:#6b7280;--line:#e5e7eb;--brand:#111827;--accent:#2563eb}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#fafafa;color:var(--fg)}
+    .wrap{max-width:860px;margin:40px auto;padding:0 16px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .logo{font-weight:900;font-size:22px;letter-spacing:.2px}
+    .tag{color:var(--muted)}
+    .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    label{font-weight:600;margin-bottom:8px;display:block}
+    input[type="text"]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:16px}
+    button{appearance:none;border:1px solid var(--brand);background:var(--brand);color:#fff;padding:10px 14px;border-radius:10px;cursor:pointer}
+    button.secondary{background:#fff;color:#000;border-color:var(--line)}
+    .muted{color:var(--muted)}
+    .status{font-size:13px;color:var(--muted)}
+    .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12px;margin-right:6px}
+    .footer{margin-top:24px;color:var(--muted);font-size:13px;text-align:center}
+    .brand8{color:#1d4ed8;font-weight:900} /* makes the '8' blue when used */
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="logo">GameCre<span class="brand8">8</span></div>
+        <div class="tag">Say it. Play it. Share it.</div>
+      </div>
+      <nav class="row">
+        <a class="pill" href="#" id="roomBtn" title="Coming soon">Ollie’s Game Room</a>
+      </nav>
+    </header>
+
+    <div class="card">
+      <label for="prompt">Describe your game idea</label>
+      <div class="row">
+        <input id="prompt" type="text" maxlength="220" placeholder="e.g., Unicorn jumps cloud to cloud, collects rings, dodges fireballs">
+        <button id="createBtn">Create & Play</button>
+        <span class="status" id="status"></span>
+      </div>
+      <div class="muted" style="margin-top:8px">Opens in a new tab when ready.</div>
+    </div>
+
+    <div class="footer">© <span id="year"></span> GameCre<span class="brand8">8</span>. All rights reserved.</div>
+  </div>
+
+  <script>
+    // ======= CONFIG =======
+    const API_BASE = "https://gamecre8-api.vercel.app"; // your deployed API project
+    // ======================
+
+    const promptEl = document.getElementById('prompt');
+    const btn = document.getElementById('createBtn');
+    const statusEl = document.getElementById('status');
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    function setStatus(msg){ statusEl.textContent = msg || ""; }
+
+    async function createGame(){
+      const prompt = (promptEl.value || "").trim();
+      if(!prompt){ setStatus("Type your idea first."); promptEl.focus(); return; }
+      btn.disabled = true; btn.textContent = "Creating…"; setStatus("Building your game (a few seconds)…");
+
+      try{
+        const res = await fetch(API_BASE + "/api/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt })
+        });
+
+        let data = {};
+        try { data = await res.json(); } catch(_) {}
+
+        if(res.status === 201 && data && data.url){
+          setStatus("Opening your game…");
+          window.open(data.url, "_blank", "noopener");
+          btn.disabled = false; btn.textContent = "Create & Play"; setStatus("");
+          return;
+        }
+        // Helpful message
+        setStatus(data?.error ? ("Error: " + data.error) : "Something went wrong. Try again.");
+      }catch(e){
+        setStatus("Network error. Check connection and try again.");
+      }finally{
+        btn.disabled = false; btn.textContent = "Create & Play";
+      }
+    }
+
+    btn.addEventListener('click', createGame);
+    promptEl.addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ createGame(); }});
+  </script>
+</body>
+</html>
